@@ -88,9 +88,18 @@ LIBPNGTARGZ=$(LIBPNGDIR).tar.gz
 LIBPNGFILES=$(LIBDIR)/lib/libpng.a $(LIBDIR)/lib/libpng16.a
 LIBPNGFILES_FLRL=$(LIBDIR_FLRL)/lib/libpng.a $(LIBDIR_FLRL)/lib/libpng16.a
 # d0_blind_id (vendored in d0_blind_id/, upstream github.com/divVerent/d0_blind_id,
-# BSD-3-Clause) — built as a shared lib because the engine dlopens it (DP_CRYPTO).
+# BSD-3-Clause) — OPTIONAL. Built only when BUILD_D0_BLIND_ID=yes (default no):
+# the engine dlopens libd0_blind_id.so(.0) at runtime when present (DP_CRYPTO
+# defaults to dlopen), so a server built without it still runs, just without
+# crypto signing. The DM stats module uses it for X-D0-Blind-ID-Detached-
+# Signature auth; without it, use the watcher (HMAC) fallback instead.
 D0BLINDIDDIR=d0_blind_id
 D0BLINDIDFILES=$(LIBDIR)/lib/libd0_blind_id.so.0
+ifeq ($(BUILD_D0_BLIND_ID),yes)
+D0BLINDID_DEPS=$(D0BLINDIDFILES)
+else
+D0BLINDID_DEPS=
+endif
 ZLIBDIR=zlib-1.3.2
 ZLIBTARGZ=$(ZLIBDIR).tar.gz
 ZLIBFILES=$(LIBDIR)/lib/libz.a
@@ -350,6 +359,9 @@ $(ZLIBFILES): $(ZLIBTARGZ)
 	$(RANLIB) $(LIBDIR)/lib/libz.a
 
 # Vendored d0_blind_id: build shared lib (engine dlopens it). gmp backend.
+# Only built when BUILD_D0_BLIND_ID=yes; gmp is required on the build host
+# in that case (-lgmp). Cross builds: build on the target or provide a
+# prebuilt libd0_blind_id.so.0 in $(LIBDIR)/lib.
 $(D0BLINDIDFILES): $(D0BLINDIDDIR)/d0_blind_id.c
 	mkdir -p $(LIBDIR)/lib
 	$(CC) -shared -fPIC -O2 -o $(LIBDIR)/lib/libd0_blind_id.so.0 \
@@ -573,7 +585,7 @@ clean:
 	rm -rf $(LIBDIR_FLRL)
 	cd $(DPDIR) && make clean
 
-engine: $(LIBPNGFILES) $(JPEGFILES) $(ZLIBFILES) $(SDLFILES_FORDP) $(EXTRALIBS_LINKONLY) $(LIBMICROHTTPDFILES) $(OPUSFILES) $(D0BLINDIDFILES)
+engine: $(LIBPNGFILES) $(JPEGFILES) $(ZLIBFILES) $(SDLFILES_FORDP) $(EXTRALIBS_LINKONLY) $(LIBMICROHTTPDFILES) $(OPUSFILES) $(D0BLINDID_DEPS)
 	cd $(DPDIR) && make clean $(DPMAKEOPTS)
 ifeq ($(DPTARGET),android)
 	cd $(DPDIR) && PKG_CONFIG_PATH="$(LIBDIR)/lib/pkgconfig" make android-rexuiz $(DPMAKEOPTS)
