@@ -87,6 +87,10 @@ LIBPNGDIR=libpng-$(LIBPNGVERSION)
 LIBPNGTARGZ=$(LIBPNGDIR).tar.gz
 LIBPNGFILES=$(LIBDIR)/lib/libpng.a $(LIBDIR)/lib/libpng16.a
 LIBPNGFILES_FLRL=$(LIBDIR_FLRL)/lib/libpng.a $(LIBDIR_FLRL)/lib/libpng16.a
+# d0_blind_id (vendored in d0_blind_id/, upstream github.com/divVerent/d0_blind_id,
+# BSD-3-Clause) — built as a shared lib because the engine dlopens it (DP_CRYPTO).
+D0BLINDIDDIR=d0_blind_id
+D0BLINDIDFILES=$(LIBDIR)/lib/libd0_blind_id.so.0
 ZLIBDIR=zlib-1.3.2
 ZLIBTARGZ=$(ZLIBDIR).tar.gz
 ZLIBFILES=$(LIBDIR)/lib/libz.a
@@ -345,6 +349,16 @@ $(ZLIBFILES): $(ZLIBTARGZ)
 	cd $(ZLIBDIR) && make && make install
 	$(RANLIB) $(LIBDIR)/lib/libz.a
 
+# Vendored d0_blind_id: build shared lib (engine dlopens it). gmp backend.
+$(D0BLINDIDFILES): $(D0BLINDIDDIR)/d0_blind_id.c
+	mkdir -p $(LIBDIR)/lib
+	$(CC) -shared -fPIC -O2 -o $(LIBDIR)/lib/libd0_blind_id.so.0 \
+		$(D0BLINDIDDIR)/d0.c $(D0BLINDIDDIR)/d0_blind_id.c \
+		$(D0BLINDIDDIR)/d0_bignum-gmp.c $(D0BLINDIDDIR)/d0_iobuf.c \
+		$(D0BLINDIDDIR)/d0_rijndael.c $(D0BLINDIDDIR)/sha2.c \
+		-I$(D0BLINDIDDIR) -lgmp
+	ln -sf libd0_blind_id.so.0 $(LIBDIR)/lib/libd0_blind_id.so
+
 $(ZLIBFILES_FLRL): $(ZLIBTARGZ)
 	rm -rf $(ZLIBDIR)
 	tar xzf $(ZLIBTARGZ)
@@ -559,7 +573,7 @@ clean:
 	rm -rf $(LIBDIR_FLRL)
 	cd $(DPDIR) && make clean
 
-engine: $(LIBPNGFILES) $(JPEGFILES) $(ZLIBFILES) $(SDLFILES_FORDP) $(EXTRALIBS_LINKONLY) $(LIBMICROHTTPDFILES) $(OPUSFILES)
+engine: $(LIBPNGFILES) $(JPEGFILES) $(ZLIBFILES) $(SDLFILES_FORDP) $(EXTRALIBS_LINKONLY) $(LIBMICROHTTPDFILES) $(OPUSFILES) $(D0BLINDIDFILES)
 	cd $(DPDIR) && make clean $(DPMAKEOPTS)
 ifeq ($(DPTARGET),android)
 	cd $(DPDIR) && PKG_CONFIG_PATH="$(LIBDIR)/lib/pkgconfig" make android-rexuiz $(DPMAKEOPTS)

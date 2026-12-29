@@ -1,0 +1,11 @@
+d0_blind_id vendored sources
+============================
+Upstream: https://github.com/divVerent/d0_blind_id
+License: BSD-3-Clause (see COPYING), (c) 2010 Rudolf Polzer (divVerent).
+
+Built as libd0_blind_id.so (gmp bignum backend) into libs/<target>/lib/
+by the rexuiz Makefile target `d0_blind_id`. The engine (DarkPlacesRM)
+dlopens libd0_blind_id.so(.0) at runtime for DP_CRYPTO (d0_blind_id)
+support: keygen (crypto_keygen), and detached request signing for
+uri_post/crypto_uri_postbuf (#513 with keyid), used by the DM stats
+ingest auth (X-D0-Blind-ID-Detached-Signature).
