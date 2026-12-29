@@ -9,3 +9,14 @@ libs/
 jpeg-9d/
 opus-1.3.1/
 libsamplerate-0.2.2.tar.xz
+CMakeCache.txt
+cmake_install.cmake
+CMakeFiles/
+jpeg-9d/
+opus-1.3.1/
+zlib-1.3.2/
+*.o
+*.a
+.libs/
+__pycache__/
+.venv/
