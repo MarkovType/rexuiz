@@ -1184,7 +1184,11 @@ D0_WARN_UNUSED_RESULT D0_BOOL d0_blind_id_sign_with_private_id_sign_internal(d0_
 
 	// hash it, hash it, everybody hash it
 	conv = d0_iobuf_open_write_p((void **) &convbuf, 0);
-	CHECK(d0_iobuf_write_packet(conv, message, msglen));
+	{
+		char msghash[SHA_DIGESTSIZE];
+		sha(msghash, (const unsigned char *) message, msglen);
+		CHECK(d0_iobuf_write_raw(conv, msghash, sizeof(msghash)));
+	}
 	CHECK(d0_iobuf_write_bignum(conv, temp1));
 	d0_iobuf_close(conv, &sz);
 	conv = NULL;
@@ -1308,7 +1312,11 @@ D0_WARN_UNUSED_RESULT D0_BOOL d0_blind_id_sign_with_private_id_verify_internal(d
 
 	// hash it, hash it, everybody hash it
 	conv = d0_iobuf_open_write_p((void **) &convbuf, 0);
-	CHECK(d0_iobuf_write_packet(conv, msg, *msglen));
+	{
+		char msghash[SHA_DIGESTSIZE];
+		sha(msghash, (const unsigned char *) msg, *msglen);
+		CHECK(d0_iobuf_write_raw(conv, msghash, sizeof(msghash)));
+	}
 	CHECK(d0_iobuf_write_bignum(conv, temp3));
 	d0_iobuf_close(conv, &sz);
 	conv = NULL;
